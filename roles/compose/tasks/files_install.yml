@@ -1,0 +1,32 @@
+---
+
+- name: Create working directories for '{{ stack['name'] }}' stack
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop: "{{ stack_dirs if stack_dirs is iterable and stack_dirs is not string else [] }}"
+  when: stack_dirs_create_skip == false
+
+- name: Copy '{{ stack['name'] }}' stack configuration templates
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop: "{{ stack_templates if stack_templates is iterable and stack_templates is not string else [] }}"
+  when: stack_dirs_create_skip == false
+
+- name: Copy '{{ stack['name'] }}' stack configuration files
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+    decrypt: "{{ item.decrypt }}"
+  loop: "{{ stack_files if stack_files is iterable and stack_files is not string else [] }}"
+  when: stack_dirs_create_skip == false

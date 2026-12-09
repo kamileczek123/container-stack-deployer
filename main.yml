@@ -1,0 +1,146 @@
+- hosts: "{{ host | default('with_docker') }}"
+
+  vars:
+
+    ansible_python_interpreter: /usr/bin/python3
+    ansible_become: true
+    local_machine_repo_user: "{{ lookup('env', 'USER') | default('ansible', true) }}"
+
+  pre_tasks:
+
+    - name: Set run_timestamp
+      set_fact:
+        run_timestamp: "{{ '%Y-%m-%d_%H%M%S' | strftime }}"
+      tags:
+        - backup
+
+    - name: Include the stacks of this host (group_vars/<domain>/<host>/stacks.yml)
+      include_vars: "{{ playbook_dir }}/group_vars/{{ domain_path }}/stacks.yml"
+      tags:
+        - always
+
+    - name: Include Ansible vault file
+      include_vars: "{{ playbook_dir }}/config/vaultfile.yml"
+      tags:
+        - deploy
+        - redeploy
+        - redeploy-prune
+        - redeploy-all
+        - configure
+        - backup
+      ## contains sensitive variables, see README.md for the list
+
+    - name: Include Infisical credentials file
+      include_vars: "{{ infisical_credentials_file }}"
+      when: infisical_credentials_file is defined
+      tags:
+        - deploy
+        - redeploy
+        - redeploy-prune
+        - redeploy-all
+        - configure
+        - backup
+      ## contains infisical_client_id and infisical_client_secret
+
+    - name: Verify list of stacks to be processed
+      set_fact:
+        stacks_to_process: "{{ stacks_to_process | default([]) + [ item ] }}"
+      loop: "{% if containers is defined and containers | length > 0 %}{{ stacks | selectattr('name', 'in', containers) | list }}{% else %}{{ stacks }}{% endif %}"
+      tags:
+        - build
+        - deploy
+        - undeploy
+        - redeploy
+        - redeploy-prune
+        - redeploy-all
+        - configure
+        - fetch
+        - backup
+  
+  tasks:
+
+    - name: Build container image for the given stack
+      include_role:
+        name: docker
+      loop: "{{ stacks_to_process | default([]) | list }}"
+      loop_control:
+        loop_var: stack
+      tags:
+        - build
+
+    - name: Undeploy given stacks via 'docker-compose'
+      include_role:
+        name: compose
+      loop: "{{ stacks_to_process | default([]) | reverse | list }}"
+      loop_control:
+        loop_var: stack
+      tags:
+        - undeploy
+
+    - name: Deploy given stacks via 'docker-compose'
+      include_role:
+        name: compose
+      loop: "{{ stacks_to_process | default([]) | list }}"
+      loop_control:
+        loop_var: stack
+      tags:
+        - deploy
+
+    - name: Redeploy given stacks via 'docker-compose'
+      include_role:
+        name: compose
+      loop: "{{ stacks_to_process | default([]) | reverse | list }}"
+      loop_control:
+        loop_var: stack
+      tags:
+        - redeploy
+        - redeploy-prune
+
+    - name: Redeploy by undeploy all, then deploy all stacks via 'docker-compose'
+      include_role:
+        name: compose
+      tags:
+        - redeploy-all
+      # processes "{{ stacks_to_process }}" list
+
+    - name: Prune all unused container(s) images and volumes
+      include_role:
+        name: docker
+      tags:
+        - prune
+
+    - name: Configure stacks (prepare dirs and files) without deploy/undeploy
+      include_role:
+        name: compose
+      loop: "{{ stacks_to_process | default([]) | list }}"
+      loop_control:
+        loop_var: stack
+      tags:
+        - configure
+
+    - name: Fetch defined stack configuration to local user repo without deploy/undeploy
+      include_role:
+        name: compose
+      loop: "{{ stacks_to_process | default([]) | list }}"
+      loop_control:
+        loop_var: stack
+      tags:
+        - fetch
+
+    - name: Backup stack files and database
+      include_role:
+        name: backup
+      loop: "{{ stacks_to_process | default([]) | list }}"
+      loop_control:
+        loop_var: stack
+      tags:
+        - backup
+
+    # - name: Register variables for Stacks
+    #   set_fact:
+    #     var_dirs: "{{ [ item + '_dirs' ] }}"
+    #     var_files: "{{ [ item + '_files' ] }}"
+    #   loop: "{{ containers }}"
+
+    # - name: Displaying all groups
+    #   debug: msg=vars="{{var_dirs}}"

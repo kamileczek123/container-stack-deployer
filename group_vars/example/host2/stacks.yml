@@ -1,0 +1,13 @@
+---
+
+# Example stacks of host2 (domain: example) — deploy order is top-down.
+# Each stack: name / image / tag; keep the "# Releases:" link next to the tag.
+# Stack definitions (docker-compose.yml.j2, vars.yml) live in
+# files/<domain_path>/<stack>/ of your private inventory repo.
+
+stacks:
+
+  - name: arcane-agent
+    # Releases: <https://github.com/getarcaneapp/arcane/releases>
+    image: ghcr.io/getarcaneapp/arcane-headless
+    tag: v2.17.1

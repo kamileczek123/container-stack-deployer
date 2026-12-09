@@ -1,0 +1,47 @@
+---
+
+- import_tasks: variables_load.yml
+  tags:
+    - build
+    - deploy
+    - undeploy
+    - redeploy
+    - redeploy-prune
+    - configure
+    - fetch
+    - backup
+
+- name: Load secrets from Infisical
+  include_tasks:
+    file: infisical_secrets_load.yml
+    apply:
+      tags:
+        - build
+        - deploy
+        - undeploy
+        - redeploy
+        - redeploy-prune
+        - configure
+        - fetch
+        - backup
+  loop: "{{ infisical_secrets | default([], true) }}"
+  loop_control:
+    loop_var: infisical_secret
+    label: "{{ infisical_secret.path }}"
+  when: infisical_secrets is defined and infisical_secrets | default([]) | length > 0 and infisical_client_id is defined and infisical_client_id | length > 0
+  tags:
+    - build
+    - deploy
+    - undeploy
+    - redeploy
+    - redeploy-prune
+    - configure
+    - fetch
+    - backup
+
+- import_tasks: home_dir_create.yml
+  tags:
+    - build
+    - deploy
+    - redeploy
+    - redeploy-prune

@@ -1,0 +1,36 @@
+---
+
+##################################
+### arcane-agent Container (example) ###
+##################################
+
+remove_volumes: false
+
+infisical_secrets:
+  - project_id: "<infisical-project-id>"   # Infisical dashboard > Project Settings > Project ID
+    env_slug: "prod"                       # environment slug
+    path: "/example/host2/{{ stack['name'] }}"
+
+stack_envs:
+
+stack_dirs:
+- path: "{{ stack_files_dest_path }}/{{ stack['name'] }}/app/data"
+  owner: 65532
+  group: 65532
+  mode: "755"
+- path: "{{ stack_files_dest_path }}/{{ stack['name'] }}/builds"
+  owner: 65532
+  group: 65532
+  mode: "755"
+- path: "{{ stack_files_dest_path }}/{{ stack['name'] }}/backups"
+  owner: 65532
+  group: 65532
+  mode: "755"
+
+stack_templates:
+
+stack_files:
+
+profiles_list:
+
+fetch_stack_files:

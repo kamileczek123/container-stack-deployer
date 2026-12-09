@@ -1,0 +1,33 @@
+# Example stack: Arcane agent (headless)
+# Infisical secret required (name is a placeholder — set your own):
+# - $<infisical-secret-3>   (e.g. agent token)
+
+# Releases: <https://github.com/getarcaneapp/arcane/releases>
+
+services:
+  {{ stack['name'] }}:
+    image: {{ stack['image'] }}:{{ stack['tag'] }}
+    container_name: {{ stack['name'] }}
+    hostname: {{ stack['name'] }}
+    restart: unless-stopped
+    environment:
+      - AGENT_MODE=true
+      - EDGE_TRANSPORT=poll
+      - AGENT_TOKEN=$<infisical-secret-3>
+      - MANAGER_API_URL=http://host1.example.com:3552
+    ports:
+      - "3553:3553"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /files/{{ stack['name'] }}/app/data:/app/data
+      - /files/{{ stack['name'] }}/builds:/builds
+      - /files/{{ stack['name'] }}/backups:/backups
+    networks:
+      network-arcane:
+        ipv4_address: 192.168.100.11
+        aliases:
+          - {{ stack['name'] }}
+
+networks:
+  network-arcane:
+    external: true

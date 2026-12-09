@@ -1,0 +1,87 @@
+---
+
+- include_role:
+    name: common
+  tags:
+    - deploy
+    - undeploy
+    - redeploy
+    - redeploy-prune
+    - configure
+    - fetch
+  when: stack is defined
+
+- import_tasks: stack_stop.yml
+  tags:
+    - stop
+    - backup
+  when: stack is defined
+
+# 'fetch' before 'undeploy'
+- import_tasks: files_fetch.yml
+  tags:
+    - fetch
+  when: stack is defined
+
+- import_tasks: stack_undeploy.yml
+  tags:
+    - undeploy
+    - redeploy
+    - redeploy-prune
+  when: stack is defined
+
+# it is here to 'prune' images & volumes after undeploy when "redeploy-prune" tag is invoked
+- import_role:
+    name: docker
+    tasks_from: images_prune.yml
+  tags:
+    - redeploy-prune
+
+- import_tasks: files_install.yml
+  tags:
+    - deploy
+    - redeploy
+    - redeploy-prune
+    - configure
+  when: stack is defined
+
+- import_tasks: stack_deploy.yml
+  tags:
+    - deploy
+    - redeploy
+    - redeploy-prune
+  when: stack is defined
+
+# 'fetch' after 'deploy'
+- import_tasks: files_fetch.yml
+  tags:
+    - deploy
+    - redeploy
+    - redeploy-prune
+  when: stack is defined
+
+- include_tasks: all_stacks_undeploy.yml
+  loop: "{{ stacks_to_process | reverse | list }}"
+  loop_control:
+    loop_var: stack
+  tags:
+    - redeploy-all
+
+- import_role:
+    name: docker
+    tasks_from: images_prune.yml
+  tags:
+    - redeploy-all
+
+- include_tasks: all_stacks_deploy.yml
+  loop: "{{ stacks_to_process }}"
+  loop_control:
+    loop_var: stack
+  tags:
+    - redeploy-all
+
+- import_tasks: stack_start.yml
+  tags:
+    - start
+    - backup
+  when: stack is defined

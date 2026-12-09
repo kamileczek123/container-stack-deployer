@@ -1,0 +1,9 @@
+---
+- name: Stop '{{ stack['name'] }}' stack via Community Docker Compose v2
+  community.docker.docker_compose_v2:
+    project_src: "{{ stack_files_dest_path }}/{{ stack['name'] }}"
+    project_name: "{{ stack['name'] }}"
+    files:
+      - docker-compose.yml
+    state: stopped
+  environment: "{{ stack_envs }}"

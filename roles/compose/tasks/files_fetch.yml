@@ -1,0 +1,16 @@
+---
+
+- name: Fetch files changed in '{{ stack['name'] }}' stack into local user repo
+  ansible.builtin.fetch:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    flat: yes
+  loop: "{{ fetch_stack_files if fetch_stack_files is iterable and fetch_stack_files is not string else [] }}"
+
+- name: Encrypt selected fetched files
+  environment:
+    ANSIBLE_CONFIG: "{{ ansible_config_file }}"
+  become_user: "{{ local_machine_repo_user }}"
+  local_action: "ansible.builtin.command {{ ansible_vault_bin }} encrypt {{ item.dest }}"
+  loop: "{{ fetch_stack_files if fetch_stack_files is iterable and fetch_stack_files is not string else [] }}"
+  when: item.encrypt | default(false)

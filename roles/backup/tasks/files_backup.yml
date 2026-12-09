@@ -1,0 +1,8 @@
+---
+
+- name: Make '{{ stack['name'] }}' stack files backup into '{{ stack_backup_folder_name }}'
+  ansible.posix.synchronize:
+    src: "{{ stack_files_dest_path }}/{{ stack['name'] }}/"
+    dest: "{{ stack_backup_dest.path }}/"
+    archive: true
+  delegate_to: "{{ inventory_hostname }}"

@@ -1,0 +1,19 @@
+---
+# URL of the Infisical server (override per environment, e.g. in group_vars)
+infisical_url: "https://infisical.example.com"
+
+# infisical_credentials_file is intentionally unset: define it in group_vars
+# (e.g. "~/.ansible.infisical-credentials") to enable the Infisical
+# credentials include in main.yml; when undefined the include is skipped,
+# so Vault-only setups need no Infisical file.
+
+# Base directory on the target host where stack files live
+# (overridable per host via stack_files_dest_path_host in the inventory)
+stack_files_dest_path: "{{ hostvars[inventory_hostname].stack_files_dest_path_host | default('/files') }}"
+
+# Home directory of a stack on the target host
+stack_dest:
+  path: "{{ stack_files_dest_path }}/{{ stack['name'] }}"
+  owner: "root"
+  group: "root"
+  mode: "775"

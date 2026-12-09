@@ -1,0 +1,8 @@
+---
+
+stack_backup_folder_name: "{{ stack['name'] }}_{{ run_timestamp }}"
+stack_backup_dest:
+  path: "{{ stack_files_dest_path }}/{{ stack_backup_folder_name }}"
+  owner: "root"
+  group: "root"
+  mode: "775"

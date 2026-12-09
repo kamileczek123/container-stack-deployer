@@ -1,0 +1,47 @@
+---
+
+- name: Make '{{ stack['name'] }}' stack database dump into '{{ stack_backup_folder_name }}'
+  ansible.builtin.shell: "docker exec -i {{ backup.db_flavour }} /bin/bash -c \"PGPASSWORD={{ backup.db_pass }} pg_dump --username={{ backup.db_user }} --format=c --blobs --verbose {{ backup.db_name }}\" > {{ stack_backup_dest.path }}/{{ backup.db_flavour }}_{{ backup.db_name }}_{{ run_timestamp }}.dump"
+  register: postgres_out
+  args: 
+    executable: /bin/bash
+  when: ( backup.db_flavour is defined and backup.db_flavour | length > 0 and backup.db_name is defined and backup.db_name | length > 0 and backup.db_user is defined and backup.db_user | length > 0 and backup.db_pass is defined and backup.db_pass | length > 0 ) and backup.db_flavour is match('^pgsql')
+
+- name: Save '{{ stack['name'] }}' stack database dump log into '{{ stack_backup_folder_name }}'
+  ansible.builtin.copy:
+    content: "{{ postgres_out.stderr_lines }}"
+    dest: "{{ stack_backup_dest.path }}/{{ backup.db_flavour }}_{{ backup.db_name }}_{{ run_timestamp }}.log"
+  when: ( backup.db_flavour is defined and backup.db_flavour | length > 0 and backup.db_name is defined and backup.db_name | length > 0 and backup.db_user is defined and backup.db_user | length > 0 and backup.db_pass is defined and backup.db_pass | length > 0 ) and ( backup.db_flavour is match('^pgsql') ) and ( postgres_out | length > 0 )
+
+# - name: _stdout_lines_ 
+#   ansible.builtin.debug:
+#     msg: "{{ postgres_out.stdout_lines }}"
+#   when: ( postgres_out | length > 0 )
+
+# - name: _stderr_lines_ 
+#   ansible.builtin.debug:
+#     msg: "{{ postgres_out.stderr_lines }}"
+#   when: ( postgres_out | length > 0 )
+
+- name: Make '{{ stack['name'] }}' stack database dump into '{{ stack_backup_folder_name }}'
+  ansible.builtin.shell: "docker exec -i {{ backup.db_flavour }} /bin/sh -c \"mysqldump {{ backup.db_name }} -u{{ backup.db_user }} -p{{ backup.db_pass }}\" | gzip > {{ stack_backup_dest.path }}/{{ backup.db_flavour }}_{{ backup.db_name }}_{{ run_timestamp }}.gz"
+  register: mariadb_out
+  args: 
+    executable: /bin/bash
+  when: ( backup.db_flavour is defined and backup.db_flavour | length > 0 and backup.db_name is defined and backup.db_name | length > 0 and backup.db_user is defined and backup.db_user | length > 0 and backup.db_pass is defined and backup.db_pass | length > 0 ) and backup.db_flavour is match('^mariadb')
+
+- name: Save '{{ stack['name'] }}' stack database dump log into '{{ stack_backup_folder_name }}'
+  ansible.builtin.copy:
+    content: "{{ mariadb_out.stderr_lines }}"
+    dest: "{{ stack_backup_dest.path }}/{{ backup.db_flavour }}_{{ backup.db_name }}_{{ run_timestamp }}.log"
+  when: ( backup.db_flavour is defined and backup.db_flavour | length > 0 and backup.db_name is defined and backup.db_name | length > 0 and backup.db_user is defined and backup.db_user | length > 0 and backup.db_pass is defined and backup.db_pass | length > 0 ) and ( backup.db_flavour is match('^mariadb') ) and ( mariadb_out | length > 0 )
+
+# - name: _stdout_lines_ 
+#   ansible.builtin.debug:
+#     msg: "{{ mariadb_out.stdout_lines }}"
+#   when: ( mariadb_out | length > 0 )
+
+# - name: _stderr_lines_ 
+#   ansible.builtin.debug:
+#     msg: "{{ mariadb_out.stderr_lines }}"
+#   when: ( mariadb_out | length > 0 )

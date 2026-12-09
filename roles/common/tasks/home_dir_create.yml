@@ -1,0 +1,15 @@
+---
+
+- name: Check if '{{ stack['name'] }}' stack home directory exists
+  stat:
+    path: "{{ stack_dest.path }}"
+  register: stack_dest_path
+
+- name: Create home directory for '{{ stack['name'] }}' stack
+  ansible.builtin.file:
+    path: "{{ stack_dest.path }}"
+    state: directory
+    owner: "{{ stack_dest.owner }}"
+    group: "{{ stack_dest.group }}"
+    mode: "{{ stack_dest.mode }}"
+  when: stack_dest_path.stat.exists == false

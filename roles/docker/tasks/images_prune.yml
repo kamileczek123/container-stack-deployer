@@ -1,0 +1,13 @@
+---
+
+- name: Prune unused container(s) images older than 10 min
+  community.docker.docker_prune:
+    images: yes
+    images_filters:
+      dangling: false
+      until: "10m"
+# see: docker images --format 'table {{.Repository}}\t{{.Tag}}\t{{.ID}}\t{{.CreatedAt}}\t{{.Size}}'
+
+- name: Prune unused container(s) volumes
+  community.docker.docker_prune:
+    volumes: yes

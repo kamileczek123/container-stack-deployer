@@ -1,0 +1,42 @@
+---
+
+- name: Copy 'docker-compose' file for '{{ stack['name'] }}' stack
+  ansible.builtin.template:
+    src: "{{ docker_compose_file.src }}"
+    dest: "{{ docker_compose_file.dest }}"
+    owner: "{{ docker_compose_file.owner }}"
+    group: "{{ docker_compose_file.group }}"
+    mode: "{{ docker_compose_file.mode }}"
+    decrypt: "{{ docker_compose_file.decrypt }}"
+
+- name: Check for '.env' file
+  ansible.builtin.stat:
+    path: "{{ dot_env_file.src }}"
+  register: dot_env_file_src
+  delegate_to: localhost
+  become: true
+  become_user: "{{ local_machine_repo_user }}"
+
+- name: Copy '.env' file for '{{ stack['name'] }}' stack
+  ansible.builtin.template:
+    src: "{{ dot_env_file.src }}"
+    dest: "{{ dot_env_file.dest }}"
+    owner: "{{ dot_env_file.owner }}"
+    group: "{{ dot_env_file.group }}"
+    mode: "{{ dot_env_file.mode }}"
+    decrypt: "{{ dot_env_file.decrypt }}"
+  when: dot_env_file_src.stat.exists == true
+
+- name: Deploy '{{ stack['name'] }}' stack via Community Docker Compose v2
+  community.docker.docker_compose_v2:
+    project_src: "{{ stack_files_dest_path }}/{{ stack['name'] }}"
+    project_name: "{{ stack['name'] }}"
+    docker_cli: "{{ ansible_docker_cli | default('/usr/bin/docker') }}"
+    docker_host: "{{ docker_host | default('unix:///var/run/docker.sock') }}"
+    files:
+      - docker-compose.yml
+    profiles: "{{ profiles_list if profiles_list is iterable and profiles_list is not string else omit }}"
+    state: present
+    wait: true
+    wait_timeout: 300
+  environment: "{{ stack_envs }}"

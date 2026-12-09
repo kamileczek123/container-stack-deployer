@@ -1,0 +1,8 @@
+# Python dependencies of the roles' tasks.
+# Verified by grepping all tasks/ for python imports: the roles use only
+# Ansible builtin, community.docker and ansible.posix modules (no
+# pip_search/pypisearch/pexpect/passlib — those were leftovers from the
+# freshtomato-arm repo).
+# The playbook itself only needs ansible-core; the community.docker and
+# ansible.posix collections are installed via requirements.yml
+# (ansible-galaxy).

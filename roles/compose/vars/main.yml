@@ -1,0 +1,17 @@
+---
+
+docker_compose_file:
+  src: "./files/{{ domain_path }}/{{ stack['name'] }}/docker-compose.yml.j2"
+  dest: "{{ stack_files_dest_path }}/{{ stack['name'] }}/docker-compose.yml"
+  decrypt: no
+  owner: "root"
+  group: "root"
+  mode: "644"
+
+dot_env_file:
+  src: "./files/{{ domain_path }}/{{ stack['name'] }}/dot_env.j2"
+  dest: "{{ stack_files_dest_path }}/{{ stack['name'] }}/.env"
+  decrypt: no
+  owner: "root"
+  group: "root"
+  mode: "644"

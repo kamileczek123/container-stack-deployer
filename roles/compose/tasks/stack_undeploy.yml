@@ -1,0 +1,12 @@
+---
+- name: Undeploy '{{ stack['name'] }}' stack via Community Docker Compose v2
+  community.docker.docker_compose_v2:
+    project_src: "{{ stack_files_dest_path }}/{{ stack['name'] }}"
+    project_name: "{{ stack['name'] }}"
+    docker_cli: "{{ ansible_docker_cli | default('/usr/bin/docker') }}"
+    docker_host: "{{ docker_host | default('unix:///var/run/docker.sock') }}"
+    files:
+      - docker-compose.yml
+    state: absent
+    remove_orphans: true
+    remove_volumes: "{{ remove_volumes | default(false) }}"

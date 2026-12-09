@@ -1,0 +1,62 @@
+---
+
+- name: Create build directories for container image of '{{ stack['name'] }}' stack
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop: "{{ build_dirs if build_dirs is iterable and build_dirs is not string else [] }}"
+
+- name: Copy build templates for container image of '{{ stack['name'] }}' stack
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop: "{{ build_templates if build_templates is iterable and build_templates is not string else [] }}"
+
+- name: Copy build files for container image of '{{ stack['name'] }}' stack
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop: "{{ build_files if build_files is iterable and build_files is not string else [] }}"
+
+- name: Existing container image remove for '{{ stack['name'] }}' stack; image '{{ image_name }}:{{ release_version }}'
+  community.docker.docker_image:
+    name: "{{ image_name }}:{{ release_version }}"
+    state: absent
+
+- name: Prune Docker builder cache
+  community.docker.docker_prune:
+    builder_cache: true
+
+- name: Build container image for '{{ stack['name'] }}' stack; image '{{ image_name }}:{{ release_version }}'
+  community.docker.docker_image:
+    name: "{{ image_name }}:{{ release_version }}"
+    build:
+      path: "{{ stack_files_dest_path }}/{{ stack['name'] }}/build"
+      args: "{{ build_args }}"
+    source: build
+
+- name: Tag '{{ image_name }}' container image with '{{ release_version }}' and push to '{{ release_registry }}/{{ release_repository }}' repository
+  community.docker.docker_image:
+    name: "{{ image_name }}:{{ release_version }}"
+    repository: "{{ release_registry }}/{{ release_repository }}/{{ image_name }}:{{ release_version }}"
+    push: true
+    source: local
+  when: ( release_registry | length > 0 ) and ( release_repository | length > 0 )
+
+- name: Tag '{{ image_name }}' container image with 'latest' and push to '{{ release_registry }}/{{ release_repository }}' repository
+  community.docker.docker_image:
+    name: "{{ image_name }}:{{ release_version }}"
+    repository: "{{ release_registry }}/{{ release_repository }}/{{ image_name }}:latest"
+    force_tag: true
+    push: true
+    source: local
+  when: ( release_registry | length > 0 ) and ( release_repository | length > 0 )

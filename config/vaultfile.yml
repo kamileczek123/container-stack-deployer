@@ -1,0 +1,21 @@
+---
+# EXAMPLE Ansible Vault file — plaintext placeholders only.
+#
+# The playbook includes this file for tags: deploy, redeploy, redeploy-prune,
+# redeploy-all, configure, backup (see main.yml pre_tasks).
+#
+# In a real deployment encrypt it and keep the real file PRIVATE:
+#   ansible-vault encrypt ./config/vaultfile.yml
+#   ansible-vault edit ./config/vaultfile.yml
+# Add a single secret with:
+#   ansible-vault encrypt_string 'secret_string' --name 'variable_name'
+#
+# Variable names below are placeholders; list the secrets your stacks need.
+
+### example: LDAP read-only bind DN (legacy stacks)
+ldap_ro_bind_dn: "uid=reader,dc=example,dc=com"
+ldap_ro_bind_password: "password"
+
+### example: generic secrets
+example_secret_1: "password"
+example_secret_2: "1234567890"

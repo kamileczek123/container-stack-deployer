@@ -1,0 +1,25 @@
+---
+
+- import_role:
+    name: common
+    tasks_from: variables_load.yml
+  tags:
+    - redeploy-all
+
+- import_role:
+    name: common
+    tasks_from: home_dir_create.yml
+  tags:
+    - redeploy-all
+
+- import_tasks: files_install.yml
+  tags:
+    - redeploy-all
+
+- import_tasks: stack_deploy.yml
+  tags:
+    - redeploy-all
+
+- import_tasks: files_fetch.yml
+  tags:
+    - redeploy-all

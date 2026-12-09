@@ -1,0 +1,15 @@
+---
+
+- name: Check if '{{ stack_backup_dest.path }}' stack backup directory exists
+  stat:
+    path: "{{ stack_backup_dest.path }}"
+  register: stack_backup_dest_path_dir
+
+- name: Create '{{ stack_backup_folder_name }}' backup directory for '{{ stack['name'] }}' stack
+  ansible.builtin.file:
+    path: "{{ stack_backup_dest.path }}"
+    state: directory
+    owner: "{{ stack_backup_dest.owner }}"
+    group: "{{ stack_backup_dest.group }}"
+    mode: "{{ stack_backup_dest.mode }}"
+  when: stack_backup_dest_path_dir.stat.exists == false

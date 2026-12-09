@@ -1,0 +1,16 @@
+---
+
+stack_dirs_create_skip: false
+stack_files_copy_skip: false
+
+# Base directory on the target host where stack files live
+# (overridable per host via stack_files_dest_path_host in the inventory)
+stack_files_dest_path: "{{ hostvars[inventory_hostname].stack_files_dest_path_host | default('/files') }}"
+
+# Local ansible.cfg used when encrypting fetched files (files_fetch).
+# Defaults to the ansible.cfg of the user running the playbook.
+ansible_config_file: "{{ lookup('env', 'HOME') }}/.ansible.cfg"
+
+# ansible-vault binary used to encrypt fetched files (files_fetch).
+# Resolved from PATH by default; override with an absolute path if needed.
+ansible_vault_bin: "ansible-vault"

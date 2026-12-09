@@ -1,0 +1,19 @@
+---
+# Ansible Collections Requirements
+collections:
+  - name: community.docker
+    version: ">=3.4.0"
+    source: https://galaxy.ansible.com
+  - name: ansible.posix
+    version: ">=1.5.0"
+    source: https://galaxy.ansible.com
+  # infisical.vault collection not used — native SDK crashes in Ansible forked workers on macOS.
+  # Using Infisical REST API directly via ansible.builtin.uri instead.
+  # - name: infisical.vault
+  #   source: https://galaxy.ansible.com
+
+# Optional: Ansible Roles Requirements (if you use external roles)
+# roles:
+#   - name: geerlingguy.docker
+#     version: "4.2.4"
+#     source: https://galaxy.ansible.com

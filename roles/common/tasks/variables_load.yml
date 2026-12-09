@@ -1,0 +1,5 @@
+---
+
+- name: Load variables for '{{ stack['name'] }}' stack
+  include_vars: "./files/{{ domain_path }}/{{ stack['name'] }}/vars.yml"
+

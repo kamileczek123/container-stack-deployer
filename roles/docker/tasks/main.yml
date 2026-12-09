@@ -1,0 +1,16 @@
+---
+
+- include_role:
+    name: common
+  tags:
+    - build
+  when: stack is defined
+
+- import_tasks: image_build.yml
+  tags:
+    - build
+  when: stack is defined
+
+- import_tasks: images_prune.yml
+  tags:
+    - prune

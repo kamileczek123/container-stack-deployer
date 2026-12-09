@@ -1,0 +1,36 @@
+---
+
+- include_role:
+    name: common
+  tags:
+    - backup
+  when: stack is defined
+
+- import_role:
+    name: compose
+    tasks_from: stack_stop.yml
+  tags:
+    - backup
+  when: stack is defined
+
+- import_tasks: backup_dir_create.yml
+  tags:
+    - backup
+  when: stack is defined and ( backup.stack_home_files or backup.stack_database )
+
+- import_tasks: files_backup.yml
+  tags:
+    - backup
+  when: stack is defined and backup.stack_home_files
+
+- import_tasks: database_backup.yml
+  tags:
+    - backup
+  when: stack is defined and backup.stack_database
+
+- import_role:
+    name: compose
+    tasks_from: stack_start.yml
+  tags:
+    - backup
+  when: stack is defined

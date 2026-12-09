@@ -1,0 +1,12 @@
+---
+
+- import_role:
+    name: common
+    tasks_from: variables_load.yml
+  tags:
+    - redeploy-all
+
+- import_tasks: stack_undeploy.yml
+  tags:
+    - redeploy-all
+

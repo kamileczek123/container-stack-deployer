@@ -1,0 +1,4 @@
+# Role-level variables for the common role.
+# Currently empty: all common variables are role defaults
+# (infisical_url, stack_files_dest_path, stack_dest)
+# defined in roles/common/defaults/main.yml.

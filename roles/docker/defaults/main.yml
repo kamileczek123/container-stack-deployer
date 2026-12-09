@@ -1,0 +1,8 @@
+---
+# Registry and repository for pushing built images; empty = build locally only
+release_registry: ""
+release_repository: ""
+
+# Base directory on the target host where stack files live
+# (overridable per host via stack_files_dest_path_host in the inventory)
+stack_files_dest_path: "{{ hostvars[inventory_hostname].stack_files_dest_path_host | default('/files') }}"

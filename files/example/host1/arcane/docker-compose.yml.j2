@@ -1,0 +1,34 @@
+# Example stack: Arcane manager
+# Infisical secrets required (names are placeholders — set your own):
+# - $<infisical-secret-1>   (e.g. encryption key)
+# - $<infisical-secret-2>   (e.g. JWT secret)
+
+# Releases: <https://github.com/getarcaneapp/arcane/releases>
+
+services:
+  {{ stack['name'] }}:
+    image: {{ stack['image'] }}:{{ stack['tag'] }}
+    container_name: {{ stack['name'] }}
+    hostname: {{ stack['name'] }}
+    restart: unless-stopped
+    environment:
+      - APP_URL=http://host1.example.com:3552
+      - ENCRYPTION_KEY=$<infisical-secret-1>
+      - JWT_SECRET=$<infisical-secret-2>
+      - TZ=Europe/Warsaw
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /files/{{ stack['name'] }}/app/data:/app/data
+      - /files/{{ stack['name'] }}/builds:/builds
+      - /files/{{ stack['name'] }}/backups:/backups
+    ports:
+      - "3552:3552"
+    networks:
+      network-arcane:
+        ipv4_address: 192.168.100.10
+        aliases:
+          - {{ stack['name'] }}
+
+networks:
+  network-arcane:
+    external: true

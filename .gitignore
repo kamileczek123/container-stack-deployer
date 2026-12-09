@@ -1,0 +1,7 @@
+.venv/
+ansible/
+.kilo/
+*.retry
+.vscode/
+.DS_Store
+__pycache__/
