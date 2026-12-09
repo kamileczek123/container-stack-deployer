@@ -56,7 +56,6 @@ deployment repository carries only its inventory, stack definitions and secrets.
 ## Roadmap
 
 - 1.0.0 (2026-12-08) — first stable public release: framework, example inventory, docs
-- Post-1.0 — CI (ansible-lint + syntax-check), project overlay skill with private-patterns file
 
 ## Glossary
 
