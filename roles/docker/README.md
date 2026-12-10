@@ -19,7 +19,7 @@ roles/docker/
 │   └── main.yml                  # empty by design (build behaviour is per-stack)
 └── tasks/
     ├── main.yml                  # dispatcher: image_build (build), images_prune (prune)
-    ├── image_build.yml           # build dirs/templates/files, remove old image, prune cache, build, optional push
+    ├── image_build.yml           # loop over `builds`: build_path dirs/templates/files, remove old images, prune cache, build, optional push
     └── images_prune.yml          # prune unused images (older than 10 min) and volumes
 ```
 
@@ -33,31 +33,45 @@ The role has no `templates/` directory — build contexts live in the inventory 
 | --- | --- | --- |
 | `release_registry` | `""` | registry to push built images to; empty = build locally only (push tasks are skipped) |
 | `release_repository` | `""` | repository under the registry; empty = build locally only |
-| `stack_files_dest_path` | `{{ hostvars[inventory_hostname].stack_files_dest_path_host \| default('/files') }}` | base directory on the target host; the build context is `{{ stack_files_dest_path }}/{{ stack['name'] }}/build` |
+| `stack_files_dest_path` | `{{ hostvars[inventory_hostname].stack_files_dest_path_host \| default('/files') }}` | base directory on the target host; each build's context is its own `build_path` (typically under `{{ stack_files_dest_path }}/{{ stack['name'] }}/...`) |
 
 ### Per-stack variables (`files/<domain_path>/<stack>/vars.yml`)
 
-`vars/main.yml` is intentionally empty: build behaviour is controlled per stack:
+`vars/main.yml` is intentionally empty: build behaviour is controlled per stack through a **`builds` list**. Each entry builds and pushes ONE image, so a stack can carry any number of buildable containers (e.g. `runner1/build`, `runner2/build`, each with its own Dockerfile).
 
-| Variable | Purpose |
-| --- | --- |
-| `image_name` | image name; built and tagged `{{ image_name }}:{{ release_version }}` |
-| `release_version` | image tag to build |
-| `build_dirs` | `{path, owner, group, mode}` build directories to create |
-| `build_templates` | `{src, dest, owner, group, mode}` templates for the build context |
-| `build_files` | `{src, dest, owner, group, mode}` files for the build context |
-| `build_args` | arguments passed to `docker build` |
+| Key | Required | Purpose |
+| --- | --- | --- |
+| `image_name` | yes | image name; built and tagged `{{ image_name }}:{{ release_version }}` |
+| `release_version` | yes | image tag to build |
+| `build_path` | yes | host build-context directory; created `root:root 0755` if missing (e.g. `{{ stack_files_dest_path }}/{{ stack['name'] }}/runner1/build`) |
+| `build_args` | no | arguments passed to `docker build` |
+| `build_templates` | key required (use `[]` when empty) | `{src, dest, owner, group, mode}` templates rendered into the build context |
+| `build_files` | key required (use `[]` when empty) | `{src, dest, owner, group, mode}` files copied into the build context |
+
+> **`build_args` and the build's own version:** `build_args` cannot reference the entry's `release_version` through Jinja — nested templates inside `builds` are resolved when the loop source is evaluated, before any per-build variable exists. Use a YAML anchor/alias for the version instead (resolved at parse time):
+> ```yaml
+> builds:
+>   - image_name: bounca
+>     release_version: &bounca_ver "0.4.5"
+>     build_path: "{{ stack_files_dest_path }}/{{ stack['name'] }}/build"
+>     build_args:
+>       BOUNCA_VERSION: *bounca_ver
+>     build_templates: []
+>     build_files: []
+> ```
 
 ## Task flow
 
 ### `image_build.yml` (tag `build`)
 
-1. create `build_dirs` directories,
-2. render `build_templates` and copy `build_files` into the build context,
-3. remove any existing `{{ image_name }}:{{ release_version }}` image (`docker_image` state absent),
-4. prune the Docker builder cache (`docker_prune` builder_cache),
-5. build `{{ image_name }}:{{ release_version }}` from `{{ stack_files_dest_path }}/{{ stack['name'] }}/build` with `build_args` (`docker_image` source build),
-6. if `release_registry` and `release_repository` are non-empty: push the image as `{{ release_registry }}/{{ release_repository }}/{{ image_name }}:{{ release_version }}` and force-tag + push `:latest`.
+All tasks loop over the `builds` list (inline — there is no per-build task file):
+
+1. create each build's `build_path` directory (`root:root 0755`),
+2. render every build's `build_templates` and copy every build's `build_files` into the build contexts (flattened across `builds`),
+3. remove any existing `{{ image_name }}:{{ release_version }}` image for each build (`docker_image` state absent),
+4. prune the Docker builder cache once (`docker_prune` builder_cache),
+5. build each `{{ image_name }}:{{ release_version }}` from its `build_path` with its `build_args` (`docker_image` source build),
+6. if `release_registry` and `release_repository` are non-empty: for each build push `{{ release_registry }}/{{ release_repository }}/{{ image_name }}:{{ release_version }}` and force-tag + push `:latest`.
 
 ### `images_prune.yml` (tags `prune`, `redeploy-prune`, `redeploy-all`)
 

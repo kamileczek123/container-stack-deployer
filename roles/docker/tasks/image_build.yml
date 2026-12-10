@@ -1,62 +1,104 @@
 ---
+# Generic multi-image build for a stack.
+#
+# `builds` is a LIST; each entry builds and pushes ONE image, so a single stack can
+# carry any number of buildable containers (e.g. runner1/build, runner2/build, each
+# with its own Dockerfile). There is no separate per-build task file — everything is
+# an inline loop over `builds` below.
+#
+# Each entry of `builds`:
+#   image_name       (required)   local image name
+#   release_version  (required)   image tag
+#   build_path       (required)   host build-context dir; created root:root 0755 if missing
+#   build_args       (optional)   docker build args.  IMPORTANT: build_args CANNOT
+#                                 reference the build's own release_version through
+#                                 Jinja — nested templates inside `builds` are resolved
+#                                 when the loop source is evaluated, before any per-build
+#                                 variable exists. Use a YAML anchor/alias for the version
+#                                 (resolved at parse time), e.g.:
+#                                   release_version: &ver "0.4.5"
+#                                   build_args: {BOUNCA_VERSION: *ver}
+#   build_templates  (key required — use [] when empty)  list of {src,dest,owner,group,mode}
+#   build_files      (key required — use [] when empty)  list of {src,dest,owner,group,mode}
+#
+# build_templates/build_files keys MUST be present on every entry (empty list when
+# there are none) so the `map(attribute=...) | flatten` below resolves cleanly.
 
-- name: Create build directories for container image of '{{ stack['name'] }}' stack
+- name: Create build context directories for '{{ stack['name'] }}' builds
   ansible.builtin.file:
-    path: "{{ item.path }}"
+    path: "{{ item.build_path }}"
     state: directory
-    owner: "{{ item.owner }}"
-    group: "{{ item.group }}"
-    mode: "{{ item.mode }}"
-  loop: "{{ build_dirs if build_dirs is iterable and build_dirs is not string else [] }}"
+    owner: root
+    group: root
+    mode: "755"
+  loop: "{{ builds }}"
+  loop_control:
+    label: "{{ item.image_name }}:{{ item.release_version }}"
 
-- name: Copy build templates for container image of '{{ stack['name'] }}' stack
+- name: Copy build templates for '{{ stack['name'] }}' builds
   ansible.builtin.template:
     src: "{{ item.src }}"
     dest: "{{ item.dest }}"
     owner: "{{ item.owner }}"
     group: "{{ item.group }}"
     mode: "{{ item.mode }}"
-  loop: "{{ build_templates if build_templates is iterable and build_templates is not string else [] }}"
+  loop: "{{ builds | map(attribute='build_templates') | flatten }}"
+  loop_control:
+    label: "{{ item.dest }}"
 
-- name: Copy build files for container image of '{{ stack['name'] }}' stack
+- name: Copy build files for '{{ stack['name'] }}' builds
   ansible.builtin.copy:
     src: "{{ item.src }}"
     dest: "{{ item.dest }}"
     owner: "{{ item.owner }}"
     group: "{{ item.group }}"
     mode: "{{ item.mode }}"
-  loop: "{{ build_files if build_files is iterable and build_files is not string else [] }}"
+  loop: "{{ builds | map(attribute='build_files') | flatten }}"
+  loop_control:
+    label: "{{ item.dest }}"
 
-- name: Existing container image remove for '{{ stack['name'] }}' stack; image '{{ image_name }}:{{ release_version }}'
+- name: Remove existing image(s) for '{{ stack['name'] }}' builds
   community.docker.docker_image:
-    name: "{{ image_name }}:{{ release_version }}"
+    name: "{{ item.image_name }}:{{ item.release_version }}"
     state: absent
+  loop: "{{ builds }}"
+  loop_control:
+    label: "{{ item.image_name }}:{{ item.release_version }}"
 
 - name: Prune Docker builder cache
   community.docker.docker_prune:
     builder_cache: true
 
-- name: Build container image for '{{ stack['name'] }}' stack; image '{{ image_name }}:{{ release_version }}'
+- name: Build image(s) for '{{ stack['name'] }}' builds
   community.docker.docker_image:
-    name: "{{ image_name }}:{{ release_version }}"
+    name: "{{ item.image_name }}:{{ item.release_version }}"
     build:
-      path: "{{ stack_files_dest_path }}/{{ stack['name'] }}/build"
-      args: "{{ build_args }}"
+      path: "{{ item.build_path }}"
+      args: "{{ item.build_args | default({}) }}"
     source: build
+  loop: "{{ builds }}"
+  loop_control:
+    label: "{{ item.image_name }}:{{ item.release_version }}"
 
-- name: Tag '{{ image_name }}' container image with '{{ release_version }}' and push to '{{ release_registry }}/{{ release_repository }}' repository
+- name: Tag and push versioned image(s) of '{{ stack['name'] }}' builds to '{{ release_registry }}/{{ release_repository }}'
   community.docker.docker_image:
-    name: "{{ image_name }}:{{ release_version }}"
-    repository: "{{ release_registry }}/{{ release_repository }}/{{ image_name }}:{{ release_version }}"
+    name: "{{ item.image_name }}:{{ item.release_version }}"
+    repository: "{{ release_registry }}/{{ release_repository }}/{{ item.image_name }}:{{ item.release_version }}"
     push: true
     source: local
+  loop: "{{ builds }}"
+  loop_control:
+    label: "{{ item.image_name }}:{{ item.release_version }}"
   when: ( release_registry | length > 0 ) and ( release_repository | length > 0 )
 
-- name: Tag '{{ image_name }}' container image with 'latest' and push to '{{ release_registry }}/{{ release_repository }}' repository
+- name: Tag and push latest image(s) of '{{ stack['name'] }}' builds to '{{ release_registry }}/{{ release_repository }}'
   community.docker.docker_image:
-    name: "{{ image_name }}:{{ release_version }}"
-    repository: "{{ release_registry }}/{{ release_repository }}/{{ image_name }}:latest"
+    name: "{{ item.image_name }}:{{ item.release_version }}"
+    repository: "{{ release_registry }}/{{ release_repository }}/{{ item.image_name }}:latest"
     force_tag: true
     push: true
     source: local
+  loop: "{{ builds }}"
+  loop_control:
+    label: "{{ item.image_name }}:latest"
   when: ( release_registry | length > 0 ) and ( release_repository | length > 0 )

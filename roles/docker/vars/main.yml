@@ -1,5 +1,5 @@
 ---
 # Role-level variables for the docker role.
-# Currently empty: build/prune behaviour is controlled by per-stack variables
-# (image_name, release_version, build_dirs, build_templates, build_files,
-# build_args) defined in files/<domain_path>/<stack>/vars.yml.
+# Currently empty: build/prune behaviour is controlled by the per-stack `builds`
+# list (each entry: image_name, release_version, build_path, build_args,
+# build_templates, build_files) defined in files/<domain_path>/<stack>/vars.yml.
