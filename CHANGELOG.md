@@ -3,6 +3,24 @@
 All notable changes to this project are documented in this file. Versions follow semantic
 versioning; `latest` is a moving tag on the newest release.
 
+## [1.1.0] - 2026-12-08
+
+### Added
+
+- Generic multi-image build via the `builds` list (`roles/docker/tasks/image_build.yml`):
+  per-entry `image`, `tag`, `build_templates`, `build_files`, `build_args`, with the
+  YAML-anchor pattern for `build_args` (Jinja cannot self-reference `release_version`)
+- Example `builds:` snippet and per-entry key table in `docs/adding_a_new_stack.md`
+
+### Changed
+
+- Build variables: flat `image_name` / `release_version` / `build_*` replaced by the
+  `builds` list; `docs/adding_a_new_stack.md`, `docs/configure_and_run_playbook.md`
+  and `roles/common/README.md` updated to the new schema
+- `build_templates` / `build_files` are now optional (default `[]`); stacks without
+  `builds` skip the `build` tag instead of failing
+- Build dirs are created as `root:root 0755` (per-dir owner/group/mode removed)
+
 ## [1.0.0] - 2026-12-08
 
 First stable release.
