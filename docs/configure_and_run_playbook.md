@@ -12,7 +12,7 @@ Finally, this guide covers usage of the enclosed `main.yml` playbook to manage D
 
 | Tag | Role / tasks | Effect |
 | --- | --- | --- |
-| `build` | `docker` (`image_build`) | create build dirs, copy build templates/files, remove the old image, prune builder cache, build `{{ image_name }}:{{ release_version }}`, optionally push to `release_registry/release_repository` |
+| `build` | `docker` (`image_build`) | loop over the stack's `builds` list: create each build's `build_path`, copy its `build_templates`/`build_files`, remove the old images, prune builder cache, build each `{{ image_name }}:{{ release_version }}`, optionally push to `release_registry/release_repository`; a stack without `builds` skips the tag |
 | `deploy` | `compose` | render `docker-compose.yml` (and `.env` if present), install `stack_dirs`/`stack_templates`/`stack_files`, `docker compose up -d` (wait, 300s timeout), fetch changed files back |
 | `undeploy` | `compose` | `docker compose down` (`state: absent`, remove orphans, optional `remove_volumes`) |
 | `redeploy` | `compose` | undeploy + deploy (undeploy iterates the stack list in reverse) |
@@ -49,7 +49,7 @@ ansible-playbook main.yml -i ./ini/example/host1.ini --tags fetch --extra-vars '
 # Back up stack files and database (enable backup.stack_home_files / backup.stack_database in the stack vars.yml)
 ansible-playbook main.yml -i ./ini/example/host1.ini --tags backup --extra-vars '{"containers":["arcane"]}'
 
-# Build the stack image (uses image_name / release_version / build_* from the stack vars.yml)
+# Build the stack image(s) (uses the builds list from the stack vars.yml — see docs/adding_a_new_stack.md)
 ansible-playbook main.yml -i ./ini/example/host1.ini --tags build --extra-vars '{"containers":["arcane"]}'
 
 # Prune unused images and volumes on all hosts

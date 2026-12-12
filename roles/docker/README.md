@@ -45,8 +45,10 @@ The role has no `templates/` directory — build contexts live in the inventory 
 | `release_version` | yes | image tag to build |
 | `build_path` | yes | host build-context directory; created `root:root 0755` if missing (e.g. `{{ stack_files_dest_path }}/{{ stack['name'] }}/runner1/build`) |
 | `build_args` | no | arguments passed to `docker build` |
-| `build_templates` | key required (use `[]` when empty) | `{src, dest, owner, group, mode}` templates rendered into the build context |
-| `build_files` | key required (use `[]` when empty) | `{src, dest, owner, group, mode}` files copied into the build context |
+| `build_templates` | no (defaults to `[]`) | `{src, dest, owner, group, mode}` templates rendered into the build context |
+| `build_files` | no (defaults to `[]`) | `{src, dest, owner, group, mode}` files copied into the build context |
+
+> **Stacks without `builds` skip the `build` tag:** every loop task in `image_build.yml` uses `loop: "{{ builds | default([]) }}"` with `when: builds | default([]) | length > 0`, and the template/file maps default missing keys (`map(attribute=..., default=[])`), so a stack that declares no `builds` list is skipped instead of failing the play.
 
 > **`build_args` and the build's own version:** `build_args` cannot reference the entry's `release_version` through Jinja — nested templates inside `builds` are resolved when the loop source is evaluated, before any per-build variable exists. Use a YAML anchor/alias for the version instead (resolved at parse time):
 > ```yaml

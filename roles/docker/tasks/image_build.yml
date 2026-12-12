@@ -18,11 +18,13 @@
 #                                 (resolved at parse time), e.g.:
 #                                   release_version: &ver "0.4.5"
 #                                   build_args: {BOUNCA_VERSION: *ver}
-#   build_templates  (key required — use [] when empty)  list of {src,dest,owner,group,mode}
-#   build_files      (key required — use [] when empty)  list of {src,dest,owner,group,mode}
+#   build_templates  (optional — defaults to [])  list of {src,dest,owner,group,mode}
+#   build_files      (optional — defaults to [])  list of {src,dest,owner,group,mode}
 #
-# build_templates/build_files keys MUST be present on every entry (empty list when
-# there are none) so the `map(attribute=...) | flatten` below resolves cleanly.
+# build_templates/build_files may be omitted on an entry (the maps below default
+# missing keys to []), so a stack without a `builds` list skips the build tag
+# instead of failing: every loop task is guarded with
+# `when: builds | default([]) | length > 0`.
 
 - name: Create build context directories for '{{ stack['name'] }}' builds
   ansible.builtin.file:
@@ -31,9 +33,10 @@
     owner: root
     group: root
     mode: "755"
-  loop: "{{ builds }}"
+  loop: "{{ builds | default([]) }}"
   loop_control:
     label: "{{ item.image_name }}:{{ item.release_version }}"
+  when: builds | default([]) | length > 0
 
 - name: Copy build templates for '{{ stack['name'] }}' builds
   ansible.builtin.template:
@@ -42,9 +45,10 @@
     owner: "{{ item.owner }}"
     group: "{{ item.group }}"
     mode: "{{ item.mode }}"
-  loop: "{{ builds | map(attribute='build_templates') | flatten }}"
+  loop: "{{ builds | default([]) | map(attribute='build_templates', default=[]) | flatten }}"
   loop_control:
     label: "{{ item.dest }}"
+  when: builds | default([]) | length > 0
 
 - name: Copy build files for '{{ stack['name'] }}' builds
   ansible.builtin.copy:
@@ -53,17 +57,19 @@
     owner: "{{ item.owner }}"
     group: "{{ item.group }}"
     mode: "{{ item.mode }}"
-  loop: "{{ builds | map(attribute='build_files') | flatten }}"
+  loop: "{{ builds | default([]) | map(attribute='build_files', default=[]) | flatten }}"
   loop_control:
     label: "{{ item.dest }}"
+  when: builds | default([]) | length > 0
 
 - name: Remove existing image(s) for '{{ stack['name'] }}' builds
   community.docker.docker_image:
     name: "{{ item.image_name }}:{{ item.release_version }}"
     state: absent
-  loop: "{{ builds }}"
+  loop: "{{ builds | default([]) }}"
   loop_control:
     label: "{{ item.image_name }}:{{ item.release_version }}"
+  when: builds | default([]) | length > 0
 
 - name: Prune Docker builder cache
   community.docker.docker_prune:
@@ -76,9 +82,10 @@
       path: "{{ item.build_path }}"
       args: "{{ item.build_args | default({}) }}"
     source: build
-  loop: "{{ builds }}"
+  loop: "{{ builds | default([]) }}"
   loop_control:
     label: "{{ item.image_name }}:{{ item.release_version }}"
+  when: builds | default([]) | length > 0
 
 - name: Tag and push versioned image(s) of '{{ stack['name'] }}' builds to '{{ release_registry }}/{{ release_repository }}'
   community.docker.docker_image:
@@ -86,10 +93,10 @@
     repository: "{{ release_registry }}/{{ release_repository }}/{{ item.image_name }}:{{ item.release_version }}"
     push: true
     source: local
-  loop: "{{ builds }}"
+  loop: "{{ builds | default([]) }}"
   loop_control:
     label: "{{ item.image_name }}:{{ item.release_version }}"
-  when: ( release_registry | length > 0 ) and ( release_repository | length > 0 )
+  when: ( builds | default([]) | length > 0 ) and ( release_registry | length > 0 ) and ( release_repository | length > 0 )
 
 - name: Tag and push latest image(s) of '{{ stack['name'] }}' builds to '{{ release_registry }}/{{ release_repository }}'
   community.docker.docker_image:
@@ -98,7 +105,7 @@
     force_tag: true
     push: true
     source: local
-  loop: "{{ builds }}"
+  loop: "{{ builds | default([]) }}"
   loop_control:
     label: "{{ item.image_name }}:latest"
-  when: ( release_registry | length > 0 ) and ( release_repository | length > 0 )
+  when: ( builds | default([]) | length > 0 ) and ( release_registry | length > 0 ) and ( release_repository | length > 0 )

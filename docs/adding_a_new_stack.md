@@ -78,12 +78,7 @@ Per-stack variables (see the examples `files/example/host1/arcane/vars.yml` and 
 | `backup.stack_database` | `backup` | `true` backs up the stack database (default `false`) |
 | `backup.db_flavour` | `backup` | database container name; `^pgsql...` uses pg_dump, `^mariadb...` uses mysqldump |
 | `backup.db_name` / `backup.db_user` / `backup.db_pass` | `backup` | database credentials for the dump |
-| `image_name` | `docker` (build) | image name to build, tagged `{{ image_name }}:{{ release_version }}` |
-| `release_version` | `docker` (build) | image tag to build |
-| `build_dirs` | `docker` (build) | list of `{path, owner, group, mode}` build directories to create |
-| `build_templates` | `docker` (build) | list of `{src, dest, owner, group, mode}` templates for the build context |
-| `build_files` | `docker` (build) | list of `{src, dest, owner, group, mode}` files for the build context |
-| `build_args` | `docker` (build) | build arguments passed to `docker build` |
+| `builds` | `docker` (build) | list of build entries; each entry builds and pushes ONE image (see [build/Dockerfile](#builddockerfile-optional-build-tag) below). A stack without `builds` skips the `build` tag |
 
 Registry push variables `release_registry` and `release_repository` are role defaults (`roles/docker/defaults/main.yml`, empty = build locally only).
 
@@ -93,7 +88,35 @@ When `files/<domain_path>/<stack>/dot_env.j2` exists, the `compose` role renders
 
 ## build/Dockerfile (optional, `build` tag)
 
-For stacks with a custom image, put the Dockerfile and context under `files/<domain_path>/<stack>/build/`. The `docker` role's `image_build` tasks create `build_dirs`, copy `build_templates`/`build_files`, remove any existing `{{ image_name }}:{{ release_version }}` image, prune the builder cache, then build from `{{ stack_files_dest_path }}/{{ stack['name'] }}/build` with `build_args`. Set `release_registry`/`release_repository` to also push the image (tagged with both `{{ release_version }}` and `latest`).
+For stacks with a custom image, put the Dockerfile and context under `files/<domain_path>/<stack>/build/` (or any other per-build directory) and declare a `builds` list in `vars.yml`. `builds` is a LIST — each entry builds and pushes ONE image, so a single stack can carry any number of buildable containers (e.g. `runner1/build`, `runner2/build`, each with its own Dockerfile).
+
+Each entry of `builds`:
+
+| Key | Required | Purpose |
+| --- | --- | --- |
+| `image_name` | yes | image name; built and tagged `{{ image_name }}:{{ release_version }}` |
+| `release_version` | yes | image tag to build |
+| `build_path` | yes | host build-context directory; created `root:root 0755` if missing (e.g. `{{ stack_files_dest_path }}/{{ stack['name'] }}/runner1/build`) |
+| `build_args` | no | arguments passed to `docker build` |
+| `build_templates` | no (defaults to `[]`) | `{src, dest, owner, group, mode}` templates rendered into the build context |
+| `build_files` | no (defaults to `[]`) | `{src, dest, owner, group, mode}` files copied into the build context |
+
+Example `vars.yml` snippet:
+
+```yaml
+builds:
+  - image_name: bounca
+    release_version: &bounca_ver "0.4.5"
+    build_path: "{{ stack_files_dest_path }}/{{ stack['name'] }}/build"
+    build_args:
+      BOUNCA_VERSION: *bounca_ver
+    build_templates: []
+    build_files: []
+```
+
+> **`build_args` and the build's own version:** `build_args` cannot reference the entry's `release_version` through Jinja — nested templates inside `builds` are resolved when the loop source is evaluated, before any per-build variable exists. Use a YAML anchor/alias for the version instead (resolved at parse time), as above.
+
+The `docker` role's `image_build` tasks, for every entry of `builds`: create its `build_path` directory, render its `build_templates` and copy its `build_files` into the build contexts, remove any existing `{{ image_name }}:{{ release_version }}` image, prune the builder cache once, then build from `build_path` with `build_args`. If `release_registry`/`release_repository` are set (role defaults, empty = build locally only), each image is also pushed, tagged with both `{{ release_version }}` and `latest`. A stack **without** a `builds` list simply skips the `build` tag — the loop tasks are guarded and do not fail.
 
 ## Deploy
 

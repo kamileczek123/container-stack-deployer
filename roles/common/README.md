@@ -43,7 +43,7 @@ The role has no `templates/` directory — stack templates live in the inventory
 
 ### Per-stack variables (`files/<domain_path>/<stack>/vars.yml`)
 
-Loaded by `variables_load.yml`; see [docs/adding_a_new_stack.md](../docs/adding_a_new_stack.md) for the full list (`stack_dirs`, `stack_templates`, `stack_files`, `stack_envs`, `profiles_list`, `fetch_stack_files`, `remove_volumes`, `infisical_secrets`, `backup.*`, `image_name`, `release_version`, `build_*`).
+Loaded by `variables_load.yml`; see [docs/adding_a_new_stack.md](../docs/adding_a_new_stack.md) for the full list (`stack_dirs`, `stack_templates`, `stack_files`, `stack_envs`, `profiles_list`, `fetch_stack_files`, `remove_volumes`, `infisical_secrets`, `backup.*`, `builds` — the list of per-image build entries for the `docker` role's `build` tag).
 
 ### Infisical secrets
 
