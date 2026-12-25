@@ -69,7 +69,7 @@ Consequences:
 | `stack_dirs` | `files_install` | `{path, owner, group, mode}` directories to create |
 | `stack_templates` | `files_install` | `{src, dest, owner, group, mode}` templates to render |
 | `stack_files` | `files_install` | `{src, dest, owner, group, mode, decrypt}` files to copy |
-| `stack_envs` | deploy/start/stop | environment for the compose process (Infisical secrets merged in by `common`) |
+| `stack_envs` | deploy/start/stop/undeploy | environment for the compose process (Infisical secrets merged in by `common`) |
 | `profiles_list` | `stack_deploy` | compose profiles to activate |
 | `fetch_stack_files` | `files_fetch` | `{src, dest, encrypt}` files to fetch back into the local repo |
 | `remove_volumes` | `stack_undeploy` | remove named volumes on `down` (default `false`) |

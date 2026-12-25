@@ -69,7 +69,7 @@ Per-stack variables (see the examples `files/example/host1/arcane/vars.yml` and 
 | `stack_dirs` | `compose` (files_install) | list of `{path, owner, group, mode}` directories to create on the target host (skipped when `stack_dirs_create_skip: true`) |
 | `stack_templates` | `compose` (files_install) | list of `{src, dest, owner, group, mode}` Jinja2 templates to render onto the host |
 | `stack_files` | `compose` (files_install) | list of `{src, dest, owner, group, mode, decrypt}` plain files to copy onto the host |
-| `stack_envs` | `compose` (deploy/start/stop) | extra environment variables for the compose process (Infisical secrets are merged into it) |
+| `stack_envs` | `compose` (deploy/start/stop/undeploy) | extra environment variables for the compose process (Infisical secrets are merged into it) |
 | `profiles_list` | `compose` (deploy) | compose profiles to activate (`docker compose --profile`) |
 | `fetch_stack_files` | `compose` (files_fetch) | list of `{src, dest, encrypt}` files to fetch from the host into the local repository after deploy; entries with `encrypt: true` are encrypted with `ansible-vault` (binary and `ansible.cfg` configurable via the `ansible_vault_bin` / `ansible_config_file` role defaults) |
 | `remove_volumes` | `compose` (undeploy) | `true` removes named volumes on `docker compose down` (default `false`) |

@@ -10,3 +10,4 @@
     state: absent
     remove_orphans: true
     remove_volumes: "{{ remove_volumes | default(false) }}"
+  environment: "{{ stack_envs }}"

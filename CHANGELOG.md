@@ -3,6 +3,15 @@
 All notable changes to this project are documented in this file. Versions follow semantic
 versioning; `latest` is a moving tag on the newest release.
 
+## [1.1.1] - 2026-12-24
+
+### Fixed
+
+- `stack_undeploy` now passes `stack_envs` as the environment of the
+  `docker_compose_v2` task (like deploy/start/stop); undeploy of stacks whose
+  compose file interpolates `${VAR:?...}` no longer fails with a missing
+  variable
+
 ## [1.1.0] - 2026-12-08
 
 ### Added
